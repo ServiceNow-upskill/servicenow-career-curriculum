@@ -1,0 +1,47 @@
+# ServiceNow Mid-to-Senior Curriculum & Simplified Study Notes
+
+A living ServiceNow engineering knowledge base, interactive accessible learning checklist, and portfolio notes repository focused on leveling up into **Mid-Level** and **Junior-Senior** ServiceNow Developer roles (targeting the **Brazil 2026** release).
+
+## Interactive Checklist Web App
+
+- **Local file:** Open [`index.html`](./index.html) in any browser (100% offline-capable, WCAG 2.2 AA/AAA accessible, Dark/Light/High-Contrast modes, `localStorage` persistence + JSON export/import).
+- **GitHub Pages (once enabled):** After pushing to GitHub, go to **Settings → Pages → Build and deployment → Deploy from a branch (`main` / `/root`)**. Your interactive checklist will be live at `https://<your-github-username>.github.io/<repo-name>/` across your laptop and phone.
+
+---
+
+## Simplified Concept Notes Index
+
+Every note follows [`notes/TEMPLATE.md`](./notes/TEMPLATE.md): plain-English explanation, real-world analogy, ServiceNow mechanics, Mermaid diagram, minimal code snippet, pitfalls, and a 30-second interview pitch.
+
+### [01. Enterprise Integrations (REST, SOAP, MID Server & IRE)](./notes/01-integrations/README.md)
+*Notes on `RESTMessageV2`, ECC Queue, Scripted REST APIs, `SOAPMessageV2`, Robust Import Set ETL, and `IdentificationEngine`.*
+- *(Ask in chat to add your first simplified note here!)*
+
+### [02. IntegrationHub, Spokes & Event-Driven Automation](./notes/02-integrationhub/README.md)
+*Notes on Connection & Credential Aliases (`sys_alias`), Action Designer, Retry Policies, Remote Tables, and Spoke AI Agents.*
+- *(Ready for notes)*
+
+### [03. Agent Assist & Service Operations Workspace (SOW)](./notes/03-agent-assist-sow/README.md)
+*Notes on `cxs_table_config`, Contextual Search, Dynamic Filters, Declarative Actions, and UI Builder.*
+- *(Ready for notes)*
+
+### [04. ServiceNow AI, Now Assist, Skill Kit & AI Agents](./notes/04-ai-and-agents/README.md)
+*Notes on Predictive Intelligence, AI Search RAG, Now Assist Skill Kit (NASK), Brazil Unified AI Agent Studio, and Action Fabric.*
+- *(Ready for notes)*
+
+### [05. Platform Security, Vault & SecOps](./notes/05-security-and-secops/README.md)
+*Notes on ACL evaluation order, Deny-Unless ACLs, `GlideRecordSecure`, OAuth 2.0/mTLS, Security Center, Column-Level Encryption (KMF/Vault), and SIR/VR.*
+- *(Ready for notes)*
+
+### [06. Senior Architecture, Performance, ATF & Fluent SDK](./notes/06-architecture-and-sdk/README.md)
+*Notes on `GlideAggregate`, `GlideScriptedExtensionPoint`, CSDM, PAD Playbooks, ATF, Instance Scan, and `@servicenow/sdk` Fluent.*
+- *(Ready for notes)*
+
+---
+
+## How This Repository Grows (Agent Workflow)
+
+Whenever you open this folder as your workspace and ask to clarify a ServiceNow concept or tool:
+1. We break it down into a **simplified, jargon-free explanation** with analogies and real ServiceNow mechanics.
+2. We save it as a clean Markdown file in the matching `notes/0X-.../` folder using [`notes/TEMPLATE.md`](./notes/TEMPLATE.md).
+3. We update this `README.md` index and commit it so you can push straight to GitHub.
