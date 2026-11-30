@@ -1,6 +1,6 @@
 # 02 — IntegrationHub & Event-Driven Automation Notes
 
-Simplified concept notes covering Connection & Credential Aliases (`sys_alias`), Custom Spokes in Action Designer, Payload Builder, Retry Policies, Flow Error Handlers, Remote Tables (`v_table`), Stream Connect (Kafka), and Brazil Spoke AI Agents.
+Simplified concept notes covering IntegrationHub Spokes, Connection & Credential Aliases (`sys_alias`), Workflow Data Fabric (Zero Copy), Retry Policies, Flow Error Handlers, Remote Tables, and Brazil Spoke AI Agents.
 
 ## Notes
-- *(No notes added yet — ask a question in chat to generate your first note!)*
+- [1.4 IntegrationHub and Workflow Data Fabric (Zero Copy)](./01-integrationhub-and-workflow-data-fabric.md)

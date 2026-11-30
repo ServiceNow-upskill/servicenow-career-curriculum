@@ -16,11 +16,15 @@ Every note follows [`notes/TEMPLATE.md`](./notes/TEMPLATE.md): plain-English exp
 
 ### [01. Enterprise Integrations (REST, SOAP, MID Server & IRE)](./notes/01-integrations/README.md)
 *Notes on `RESTMessageV2`, ECC Queue, Scripted REST APIs, `SOAPMessageV2`, Robust Import Set ETL, and `IdentificationEngine`.*
-- *(Ask in chat to add your first simplified note here!)*
+- [1.1 Integration Patterns](./notes/01-integrations/01-integration-patterns.md)
+- [1.2 Inbound: Scripted REST APIs (+ Table API vs. Import Set API vs. SRA)](./notes/01-integrations/02-inbound-scripted-rest-apis.md)
+- [1.3 Outbound REST and SOAP](./notes/01-integrations/03-outbound-rest-and-soap.md)
+- [1.5 Import Sets and Transform Maps](./notes/01-integrations/04-import-sets-and-transform-maps.md)
+- [1.6 MID Server](./notes/01-integrations/05-mid-server.md)
 
 ### [02. IntegrationHub, Spokes & Event-Driven Automation](./notes/02-integrationhub/README.md)
-*Notes on Connection & Credential Aliases (`sys_alias`), Action Designer, Retry Policies, Remote Tables, and Spoke AI Agents.*
-- *(Ready for notes)*
+*Notes on Connection & Credential Aliases (`sys_alias`), Action Designer, Retry Policies, Remote Tables, Workflow Data Fabric, and Spoke AI Agents.*
+- [1.4 IntegrationHub and Workflow Data Fabric (Zero Copy)](./notes/02-integrationhub/01-integrationhub-and-workflow-data-fabric.md)
 
 ### [03. Agent Assist & Service Operations Workspace (SOW)](./notes/03-agent-assist-sow/README.md)
 *Notes on `cxs_table_config`, Contextual Search, Dynamic Filters, Declarative Actions, and UI Builder.*
