@@ -21,6 +21,7 @@ Every note follows [`notes/TEMPLATE.md`](./notes/TEMPLATE.md): plain-English exp
 - [1.3 Outbound REST and SOAP](./notes/01-integrations/03-outbound-rest-and-soap.md)
 - [1.5 Import Sets and Transform Maps](./notes/01-integrations/04-import-sets-and-transform-maps.md)
 - [1.6 MID Server](./notes/01-integrations/05-mid-server.md)
+- [1.7 eBonding (Ticket-to-Ticket Sync)](./notes/01-integrations/06-ebonding.md)
 
 ### [02. IntegrationHub, Spokes & Event-Driven Automation](./notes/02-integrationhub/README.md)
 *Notes on Connection & Credential Aliases (`sys_alias`), Action Designer, Retry Policies, Remote Tables, Workflow Data Fabric, and Spoke AI Agents.*
