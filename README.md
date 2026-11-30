@@ -5,7 +5,8 @@ A living ServiceNow engineering knowledge base, interactive accessible learning 
 ## Interactive Checklist Web App
 
 - **Local file:** Open [`index.html`](./index.html) in any browser (100% offline-capable, WCAG 2.2 AA/AAA accessible, Dark/Light/High-Contrast modes, `localStorage` persistence + JSON export/import).
-- **GitHub Pages (once enabled):** After pushing to GitHub, go to **Settings → Pages → Build and deployment → Deploy from a branch (`main` / `/root`)**. Your interactive checklist will be live at `https://<your-github-username>.github.io/<repo-name>/` across your laptop and phone.
+- **GitHub Organization:** [github.com/ServiceNow-upskill](https://github.com/ServiceNow-upskill)
+- **GitHub Pages (once enabled):** After pushing to `ServiceNow-upskill/servicenow-career-curriculum`, enable **Settings → Pages → Deploy from a branch (`main` / `/root`)**. Your interactive checklist will be live at `https://servicenow-upskill.github.io/servicenow-career-curriculum/` across your laptop and phone.
 
 ---
 

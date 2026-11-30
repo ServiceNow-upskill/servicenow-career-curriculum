@@ -1,5 +1,8 @@
 # Workspace Rules for ServiceNow Notes Repository
 
+- **GitHub Organization:** `https://github.com/ServiceNow-upskill`
+- **Repository:** `ServiceNow-upskill/servicenow-career-curriculum`
+
 When the user asks to explain, simplify, or clarify a ServiceNow concept, API, or tool in this workspace:
 
 1. Explain the concept simply first in chat (plain English + real-world or Node/DevOps analogy + exact ServiceNow mechanics).
