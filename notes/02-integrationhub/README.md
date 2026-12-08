@@ -4,3 +4,4 @@ Simplified concept notes covering IntegrationHub Spokes, Connection & Credential
 
 ## Notes
 - [1.4 IntegrationHub and Workflow Data Fabric (Zero Copy)](./01-integrationhub-and-workflow-data-fabric.md)
+- [2.1 IntegrationHub: Overview, Key Features & Architecture](./02-integrationhub-overview-and-key-features.md)

@@ -26,6 +26,7 @@ Every note follows [`notes/TEMPLATE.md`](./notes/TEMPLATE.md): plain-English exp
 ### [02. IntegrationHub, Spokes & Event-Driven Automation](./notes/02-integrationhub/README.md)
 *Notes on Connection & Credential Aliases (`sys_alias`), Action Designer, Retry Policies, Remote Tables, Workflow Data Fabric, and Spoke AI Agents.*
 - [1.4 IntegrationHub and Workflow Data Fabric (Zero Copy)](./notes/02-integrationhub/01-integrationhub-and-workflow-data-fabric.md)
+- [2.1 IntegrationHub: Overview, Key Features & Architecture](./notes/02-integrationhub/02-integrationhub-overview-and-key-features.md)
 
 ### [03. Agent Assist & Service Operations Workspace (SOW)](./notes/03-agent-assist-sow/README.md)
 *Notes on `cxs_table_config`, Contextual Search, Dynamic Filters, Declarative Actions, and UI Builder.*
