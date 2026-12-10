@@ -56,7 +56,7 @@ Hands-on, CV-ready builds targeting **Mid-Level** and **Junior-Senior** ServiceN
 ## [Hands-on Labs](./hands-on-labs/README.md)
 
 Step-by-step PDI lab exercises and verification checklists:
-- [Lab 01: Importing 500 Vendors via CSV Import Set, Coalesce, `onBefore` Validation & Scheduled Import](./hands-on-labs/01-csv-import-set-vendor-load.md)
+- [Third-Party Intelligence Hub — Lab 01: Importing 500 Vendors via CSV Import Set, Coalesce, `onBefore` Validation & Scheduled Import](./hands-on-labs/third-party-intelligence-hub/01-csv-import-set-vendor-load.md)
 
 ---
 
