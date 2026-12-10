@@ -53,6 +53,13 @@ Hands-on, CV-ready builds targeting **Mid-Level** and **Junior-Senior** ServiceN
 
 ---
 
+## [Hands-on Labs](./hands-on-labs/README.md)
+
+Step-by-step PDI lab exercises and verification checklists:
+- *(Ready for your first PDI lab!)*
+
+---
+
 ## How This Repository Grows (Agent Workflow)
 
 Whenever you open this folder as your workspace and ask to clarify a ServiceNow concept or tool:
