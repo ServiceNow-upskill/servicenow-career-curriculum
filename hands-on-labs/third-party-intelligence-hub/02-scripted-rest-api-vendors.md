@@ -309,3 +309,42 @@ Open **System Web Services > REST API Explorer** (select your API + `v1`) or run
 5. **`POST /`** with the **exact same** `vendor_id: "PROC-00501"` again → Expect `200 OK` (no duplicate!).
 6. **`PATCH /PROC-00501`** with `{ "unknown_field": "abc" }` → Expect `400 Bad Request`.
 7. **`PATCH /PROC-00501`** with `{ "category": "Cloud Security" }` → Expect `200 OK` + updated shaped object.
+
+---
+
+## Deep Dive: Script Explanations & Architectural Choices
+
+### 1. Why Use a Script Include (`VendorApiHelper`)?
+In ServiceNow, a **Script Include** is a reusable server-side JavaScript class/library—exact equivalent of a shared helper module (`services/vendorHelper.js`) in Node.js/Express.
+
+- **Single Source of Truth (DRY):** All 4 REST resources need to look up a vendor by `vendor_id` and shape the `{ vendor_id, name, tier, ch_status }` response. Putting that in `VendorApiHelper` means if you later add `country` to the API response, you edit **1 place** instead of 4 separate REST resources.
+- **Easier Testing (ATF):** You can test `VendorApiHelper` methods directly in Automated Test Framework (ATF) server scripts without simulating HTTP requests.
+- **Scope Encapsulation (`This application scope only`):** Keeps internal DB helpers private to `Third-Party Intelligence Hub` so unrelated apps cannot call them directly.
+
+---
+
+### 2. Inside `VendorApiHelper`: What Each Method Does & Why
+
+| Method | What It Does | Why It Was Written This Way |
+| --- | --- | --- |
+| `initialize()` | Stores `this.VENDOR_TABLE = 'x_tpih_vendor'`. | Avoids hardcoding the table name across 5 scripts. |
+| `getQueryParam(request, name)` | Extracts a single trimmed string from `request.queryParams[name]`. | **ServiceNow Gotcha:** `request.queryParams` values are **arrays of strings** (e.g., `?limit=10` gives `['10']`). Checking `Array.isArray(val)` prevents `NaN` or type bugs. |
+| `shapeVendor(gr)` | Returns `{ vendor_id, name, tier, ch_status }`. | **DTO (Data Transfer Object) Pattern:** Never dump a whole `GlideRecord` (`sys_id`, `sys_created_by`, `annual_spend_gbp`). Hides internal columns and prevents accidental data leaks. |
+| `findByVendorId(vendorId)` | Trims/uppercases `vendorId`, queries with `GlideRecordSecure` + `setLimit(1)`. | **`GlideRecordSecure`** enforces the API caller's table/field ACLs (plain `GlideRecord` bypasses ACLs!). `setLimit(1)` stops the query as soon as the unique record is found. |
+| `isValidCompanyNumber(num)` | Regex check for `8` digits or `2 letters + 6 digits`. | Matches official UK Companies House format (`09123456`, `SC123456`) before saving or calling external APIs. |
+
+---
+
+### 3. Architectural Choices Across the 4 REST Resources
+
+1. **Standard Error Objects (`sn_ws_err.BadRequestError` & `NotFoundError`):**
+   - Instead of manually building `{ error: ... }` JSON with `setStatus(400)`, `response.setError(new sn_ws_err.*)` produces ServiceNow's consistent enterprise error envelope (`{ error: { message, detail }, status: "failure" }`) and sets the HTTP status automatically.
+2. **Bounded, Deterministic Pagination (`GET /`):**
+   - `gr.orderBy('vendor_id')` guarantees pages don't shuffle between requests; `gr.chooseWindow(offset, offset + limit)` fetches only the requested slice; and clamping `limit` (`1..100`) prevents a caller from passing `?limit=999999` and crashing node memory.
+3. **Business Key Routing (`GET /{id}` & `PATCH /{id}`):**
+   - Routing by `vendor_id` (`PROC-00042`) instead of `sys_id` makes the API human-readable and portable across Dev, Test, and Prod (where `sys_id`s can differ).
+4. **Idempotent `POST /` (`200` vs `201` + `Location`):**
+   - If a client's network drops right after `POST /` succeeds and the client retries the exact same request, returning `200` with the existing record prevents duplicate vendors while keeping retries safe. New creations return `201 Created` plus a REST-standard `Location` header pointing to `GET /{id}`.
+5. **Allowlisted Two-Pass `PATCH /{id}`:**
+   - **Mass-Assignment Protection:** Only fields explicitly listed in `ALLOWED_FIELDS` can be updated (blocking attempts to mutate `vendor_id` or unknown fields).
+   - **Atomic Validation:** Checking *every* key in `Object.keys(body)` *before* calling `gr.setValue()` / `gr.update()` ensures an invalid field rejects the whole request cleanly with `400` instead of saving half the payload.
