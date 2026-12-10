@@ -46,6 +46,13 @@ Every note follows [`notes/TEMPLATE.md`](./notes/TEMPLATE.md): plain-English exp
 
 ---
 
+## [ServiceNow Portfolio Projects](./projects/README.md)
+
+Hands-on, CV-ready builds targeting **Mid-Level** and **Junior-Senior** ServiceNow roles:
+- [Third-Party Intelligence Hub](./projects/third-party-intelligence-hub/README.md)
+
+---
+
 ## How This Repository Grows (Agent Workflow)
 
 Whenever you open this folder as your workspace and ask to clarify a ServiceNow concept or tool:
