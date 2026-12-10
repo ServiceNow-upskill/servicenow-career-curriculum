@@ -20,8 +20,13 @@ Before loading data, make sure your **Application Picker** in ServiceNow is set 
 
 1. Open your **Vendor** table definition (`sys_db_object`) in Studio or **System Definition > Tables**.
 2. Open the **`vendor_id`** column (`sys_dictionary`):
-   - Check **Unique = `true`** (this enforces uniqueness at the database level *and* creates a DB index so Coalesce stays fast).
+   - Click **Advanced view** under **Related Links** (the `Unique` checkbox is hidden in the default Simple view!).
+   - Check **Unique = `true`** and **Save** (this enforces uniqueness at the database level *and* creates a DB index so Coalesce stays fast).
 3. Note the exact column names on your Vendor table (scoped custom fields usually have no `u_` prefix, e.g., `vendor_id`, `company_number`, `annual_spend_gbp`).
+
+> **Auto-Number Prefix (`PROC-00042`) Note:**  
+> - If `PROC-00042` comes **from the external procurement CSV**, keep `vendor_id` as a plain Unique String field (do *not* auto-number it, or ServiceNow will overwrite/ignore the external ID).  
+> - If you want ServiceNow to **auto-generate** `PROC-00001`, `PROC-00042` on a `number` column when records are created manually: open your Vendor table (`sys_db_object`) → **Controls** tab → check **Auto-number** → set **Prefix = `PROC-`**, **Number = `1`**, **Number of digits = `5`**. (If you specifically want `vendor_id` auto-populated when blank, call `new global.NumberManager('<table_name>').getNextObjNumberPadded()` or `sn_pad`/table counter in a `Before Insert` Business Rule.)
 
 ---
 
