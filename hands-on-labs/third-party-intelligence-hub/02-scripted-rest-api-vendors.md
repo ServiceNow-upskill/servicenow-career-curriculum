@@ -79,7 +79,7 @@ VendorApiHelper.prototype = {
   type: 'VendorApiHelper'
 };
 ```
-*(Important: Update `this.VENDOR_TABLE` to match your actual Vendor table name, e.g., `x_12345_tpih_vendor`.)*
+*(Important: Update `this.VENDOR_TABLE` to match your actual Vendor table name! On a PDI, ServiceNow auto-adds your instance's vendor prefix, e.g. `x_123456_tpih_vendor`. Find it under **System Definition > Tables** → filter by **Application = Third-Party Intelligence Hub** → copy the **Name** column. If `VENDOR_TABLE` is wrong, `chooseWindow()` throws `Cannot invoke "Query.setWindow(int, int)" because "this.fQuery" is null`.)*
 
 ---
 
@@ -128,6 +128,10 @@ On the **Resources** related list of your Scripted REST API, click **New** for e
   }
 
   var gr = new GlideRecordSecure(helper.VENDOR_TABLE);
+  if (!gr.isValid()) {
+    response.setError(new sn_ws_err.ServiceError(500, 'Invalid table name configured in VendorApiHelper: ' + helper.VENDOR_TABLE));
+    return;
+  }
   if (tier) {
     gr.addQuery('tier', tier);
   }
