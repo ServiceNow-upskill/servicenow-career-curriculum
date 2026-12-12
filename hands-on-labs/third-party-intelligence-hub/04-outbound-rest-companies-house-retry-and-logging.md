@@ -306,3 +306,35 @@ Run this in **System Definition > Scripts - Background** (Scope: **`Third-Party 
    - Temporarily change the `Get Company` HTTP Method endpoint to `https://invalid.host.test/company/${company_number}` (or a `https://httpstat.us/500` mock), run `enrich()`, then restore the real URL.
    - Expect: `outcome: "queued_retry"`, 1 `Integration Log` row (`0` or `500`), and 1 `Retry Queue` row with `state = queued`, `attempt = 1`, `next_retry_at = +1 minute`.
    - Wait 5 minutes (or click **Execute Now** on the Scheduled Job once `next_retry_at` passes) to watch `attempt` increment (`2` → `+5 min`, `3` → `failed`)!
+
+---
+
+## Deep Dive: Why Each Technical Decision Was Taken (& Alternatives)
+
+### 1. Zero Hardcoded Secrets (Basic Auth Profile / Private `password2` Property)
+- **Why:** Hardcoding API keys in a Script Include—or even a plain `string` System Property—exposes them in Git commits, Update Sets, and `sys_properties.list`. Using a **Basic Auth Profile** or a **private `password2` System Property** encrypts the secret at rest (via Key Management Framework) and keeps it out of Update Sets (`Is private = true`).
+- **Alternatives:**
+  - **IntegrationHub Connection & Credential Alias (`sys_alias`)** *(best for Spokes—replaces `RESTMessageV2` credentials cleanly across Dev/Test/Prod)*.
+  - **OAuth 2.0 Client Credentials / JWT** *(preferred when the external API supports OAuth instead of static API keys)*.
+
+### 2. `req.setHttpTimeout(10000)` + `try / catch` Around `req.execute()`
+- **Why:** Without an explicit timeout, a hung remote server can tie up a ServiceNow worker thread (semaphore) for 30+ seconds. Wrapping `execute()` in `try/catch` ensures DNS failures or socket timeouts never throw an unhandled crash—they get caught, logged (`status_code = 0`), and queued for retry.
+- **Alternatives:**
+  - **`req.executeAsync()`:** Dispatches via the ECC Queue (and optionally a MID Server) so the script doesn't wait at all—great for fire-and-forget calls or on-prem MID calls, though it requires an extra Sensor/wait step if you need to inspect the HTTP status code.
+  - **IntegrationHub REST Step:** Provides built-in timeout and retry settings declaratively.
+
+### 3. Retry Queue Table + Scheduled Job Instead of `gs.sleep()` or `while` Loops
+- **Why:** Calling `gs.sleep(60000)` or looping inside a script **locks an entire Java worker thread** doing nothing for minutes. If 20 vendors fail simultaneously, you exhaust the instance's semaphore pool and freeze ServiceNow for everyone! Writing a lightweight **Retry Queue** row (`next_retry_at`) frees the thread in milliseconds and survives instance restarts.
+- **Alternatives:**
+  - **IntegrationHub Retry Policies:** Built-in exponential backoff inside Flow Designer Actions (less custom code, ideal once you wrap this in a Spoke).
+  - **`gs.eventQueueScheduled()`:** Schedules a Script Action to fire at an exact future `GlideDateTime` without polling every 5 minutes—great when you don't need a visible Retry Queue table for ops teams to inspect/re-run.
+
+### 4. Exponential Backoff (`1 → 5 → 15` Mins) + `MAX_ATTEMPTS = 3` + Honouring `Retry-After`
+- **Why:** Immediately retrying a `429` (Rate Limited) or `503` (Overloaded) API creates a "thundering herd" that keeps the partner down. Increasing delays (`1`, `5`, `15` mins) gives the API time to recover, capping at `3` prevents infinite zombie retries, and honouring the server's `Retry-After` header respects its exact cooldown window.
+
+### 5. Treating `404` as Permanent (`"not found"`) vs. `429` / `5xx` / `0` as Transient
+- **Why:** A `404` from Companies House means that company number does not exist—retrying it 3 times wastes API quota and clogs your Retry Queue. Saving `"not found"` + `last_enriched` records that the check ran and stops pointless retries.
+
+### 6. Custom `Integration Log` (Truncated to 1,000 Chars) + Bounded Batch (`setLimit(50)`)
+- **Why:** Logging *every* call (`200` and errors) with `duration_ms`, `status_code`, and `attempt` gives instant auditability per Vendor without digging through node logs. Truncating `rawBody` (`substring(0, 1000)`) prevents giant payloads from bloating your DB, and `setLimit(50)` on the Scheduled Job ensures a large outage backlog won't hog one 5-minute job window.
+- **Alternatives:** ServiceNow's built-in **Outbound HTTP Requests (`sys_outbound_http_log`)** captures raw HTTP traffic for short-term debugging, but it isn't linked to your `Vendor` record, `attempt` counter, or custom business dashboards.
