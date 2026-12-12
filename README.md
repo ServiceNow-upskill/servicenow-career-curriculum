@@ -59,6 +59,7 @@ Step-by-step PDI lab exercises and verification checklists:
 - [Third-Party Intelligence Hub — Lab 01: Importing 500 Vendors via CSV Import Set, Coalesce, `onBefore` Validation & Scheduled Import](./hands-on-labs/third-party-intelligence-hub/01-csv-import-set-vendor-load.md)
 - [Third-Party Intelligence Hub — Lab 02: Scripted REST API (`v1/vendors`) — `GET`, `POST`, `PATCH`, Pagination & Error Handling](./hands-on-labs/third-party-intelligence-hub/02-scripted-rest-api-vendors.md)
 - [Third-Party Intelligence Hub — Lab 03: Securing & Testing `v1/vendors` in Postman (Non-Human User, Scoped Roles, Basic Auth & OAuth 2.0)](./hands-on-labs/third-party-intelligence-hub/03-postman-basic-auth-and-oauth2.md)
+- [Third-Party Intelligence Hub — Lab 04: Outbound REST to Companies House — Credentials, Timeouts, Non-Blocking Retry Queue & Integration Logging](./hands-on-labs/third-party-intelligence-hub/04-outbound-rest-companies-house-retry-and-logging.md)
 
 ---
 

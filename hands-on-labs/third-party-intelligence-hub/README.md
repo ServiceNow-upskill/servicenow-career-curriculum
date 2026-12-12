@@ -6,3 +6,4 @@ Step-by-step Personal Developer Instance (PDI) labs for the **Third-Party Intell
 - [Lab 01: Importing 500 Vendors via CSV Import Set, Coalesce, `onBefore` Validation & Scheduled Import](./01-csv-import-set-vendor-load.md)
 - [Lab 02: Scripted REST API (`v1/vendors`) — `GET`, `POST`, `PATCH`, Pagination & Error Handling](./02-scripted-rest-api-vendors.md)
 - [Lab 03: Securing & Testing `v1/vendors` in Postman (Non-Human User, Scoped Roles, Basic Auth & OAuth 2.0)](./03-postman-basic-auth-and-oauth2.md)
+- [Lab 04: Outbound REST to Companies House — Credentials, Timeouts, Non-Blocking Retry Queue & Integration Logging](./04-outbound-rest-companies-house-retry-and-logging.md)
