@@ -32,7 +32,10 @@ Never give an integration user `admin` or `itil`. Set your **Application Picker*
    - Under **Security**, confirm:
      - **Requires authentication:** `true`
      - **Requires ACL authorization:** `true`
-   - In **Default ACLs** (or per-resource **ACLs**), attach an ACL requiring `x_<prefix>_tpih.api_user`.
+   - In **Default ACLs** (or per-resource **ACLs**), attach an ACL requiring `x_<prefix>_tpih.api_user` (`Type: REST_Endpoint`, `Operation: execute`).
+
+> **Troubleshooting `{ "result": [] }` (`200 OK` but empty array):**  
+> `Type: REST_Endpoint` (`execute`) only opens the **API front door**—it does **not** grant permission to read the underlying table! Because `VendorApiHelper` uses `GlideRecordSecure` and ServiceNow is **Deny by Default**, if your Vendor table has no `Type: record` ACLs (`read`, `create`, `write`) for `x_<prefix>_tpih.api_user`, `GlideRecordSecure` silently returns `[]`. Create those 3 `Type: record` ACLs on `<your_vendor_table>` (`-- None --`)!
 
 ---
 
