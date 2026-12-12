@@ -114,3 +114,29 @@ Never give an integration user `admin` or `itil`. Set your **Application Picker*
    - Expect **`403 Forbidden` / User Not Authorized** (proving `svc_tpih_api` cannot read ITSM Incidents or unrelated tables!).
 2. **Negative UI Login Test:** Open an Incognito browser window and try logging into `https://<your-pdi>.service-now.com` as `svc_tpih_api`.
    - Login is **blocked** because `Web service access only = true`!
+
+---
+
+## Simple Explanation: Why We Took These Actions & Why OAuth 2.0 Is Better
+
+### 1. Why Each Action Matters (In Plain English)
+| Action We Took | Simple Explanation of *Why* |
+| --- | --- |
+| **Created a Non-Human User (`svc_tpih_api`)** | Never share a real human developer's login with an integration! If a human leaves the company and their account is deactivated, your production integrations break at 2 AM. A dedicated service account stays independent and makes audit logs (`sys_created_by = svc_tpih_api`) crystal clear. |
+| **Checked `Web service access only = true`** | A robot integration should never be able to open a browser and click around ServiceNow's UI. Checking this box blocks interactive logins—even if someone steals the service account credentials, they can't log into the portal/admin UI. |
+| **Created a Scoped Role (`api_user`) instead of using `admin`/`itil`** | **Principle of Least Privilege:** Just like you wouldn't give a delivery driver the master key to every room in your house, an integration should only read/write the exact Vendor table it needs—nothing else (no `incident`, no `sys_user`, no `delete`). |
+| **Unchecked `Password needs reset`** | Service accounts don't have a human sitting at a keyboard to type a new password on first login. Leaving it checked causes automated API calls to fail silently with `401 Unauthorized`. |
+| **Ran a Negative Test (`403` on `/table/incident`)** | Proving your API *works* (`200 OK`) is only half the job. Proving unauthorized requests *fail* (`403 Forbidden`) proves your ACLs and roles actually protect the rest of the platform. |
+
+---
+
+### 2. Why OAuth 2.0 Is Better Than Basic Auth
+Think of **Basic Auth** vs. **OAuth 2.0** like **handing over your house key** vs. **issuing a temporary hotel keycard**:
+
+- **Basic Auth (Your Permanent House Key):**
+  - Every single API request sends your actual username and password (encoded in Base64—which is **not** encryption, anyone who intercepts or logs it can decode it in 1 second!).
+  - It never expires automatically. If 5 external apps share that password and 1 gets breached, you have to change the password everywhere and risk breaking all 5 apps.
+- **OAuth 2.0 (Temporary Hotel Keycard):**
+  1. **Short-Lived Tokens:** Your app trades its Client ID/Secret once at `/oauth_token.do` for a **Bearer `access_token`** that expires automatically (e.g., after **30 minutes**). If a token leaks in a log, it's already useless shortly after.
+  2. **Instant Revocation Per App:** Each external client (Postman, Jira, GitHub) gets its *own* Application Registry entry. If one partner is compromised, you revoke *just their* OAuth client without touching anyone else.
+  3. **Zero Password Sharing (with Client Credentials / JWT):** You don't pass a human/service password on every API call—and in production, you can tighten scopes and token lifespans centrally inside ServiceNow's **Application Registry**.
