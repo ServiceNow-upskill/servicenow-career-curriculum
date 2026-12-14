@@ -107,3 +107,27 @@ Make sure your **Application Picker** is set to **`Third-Party Intelligence Hub`
 | **Event + Script Action** *(This Lab)* | Multiple listeners might react to the same event, or you want to re-trigger from REST/UI Actions/Scripts via `gs.eventQueue()`. | Requires 3 metadata records (Registry + BR + Script Action). |
 | **Async Business Rule (`When = async`)** | Simple 1-to-1 background task triggered strictly on a table insert/update. | Runs on `sys_trigger`; harder for other apps/APIs to re-trigger cleanly without duplicating logic. |
 | **Flow Designer (`Run in Background`)** | You want low-code visibility, approvals, or IntegrationHub Spokes (`Lab 06`!). | Slightly heavier runtime per execution than a raw Script Action, but much easier for teams to monitor visually. |
+
+---
+
+## Simple Explanation: What Was Done, Why & Technical Decisions
+
+### 1. Everyday Analogy (Why We Moved It Off the Save Transaction)
+Imagine ordering a custom suit at a shop:
+- **Synchronous (Before/After BR):** The cashier **locks the register and makes everyone behind you wait 10 minutes** while the tailor sews it. If the tailor is out sick (Companies House is down), you aren't even allowed to place your order!
+- **Asynchronous Event + Script Action (What We Built):** The cashier takes your order in **1 millisecond**, drops a sticky note in the kitchen's **Event Queue (`sysevent`)**, and hands you a receipt immediately (`201 Created` / form saved). A background worker (**Script Action**) picks up the sticky note seconds later and calls Companies House quietly behind the scenes.
+
+### 2. What Each Piece Does
+1. **Event Registry (`x_2275649_third_0.vendor.enrich`):** Registers the official "sticky note name" so ServiceNow knows this event exists and lets you audit it in `sysevent.list`.
+2. **After Business Rule (`gs.eventQueue(...)`):** Watches the Vendor table. The instant a Vendor is saved *with* a `company_number`, it drops the sticky note in ~1–2 ms and finishes.
+3. **Script Action (`TPIH Enrich Vendor on Event`):** Listens for that sticky note in the background and calls `new CompaniesHouseClient().enrich(current.getUniqueValue())`.
+
+### 3. Key Technical Decisions & Why
+- **Why `When = after` (not `before`) on the Business Rule?**  
+  In a `before` Business Rule, the new Vendor doesn't even have a committed database record yet—if the background Event Processor runs immediately, `vendorGr.get(vendorSysId)` could fail to find the row! `after` guarantees the Vendor row is safely committed first.
+- **Why `Condition: Company Number is not empty` + `company_number.changes()` guard?**  
+  Prevents wasting event queue slots and API calls when someone creates a Vendor without a company number, or updates an unrelated field like `contact_email` or `tier`.
+- **Why `current.getUniqueValue()` instead of `current.sys_id`?**  
+  In Scoped Apps, `current.sys_id` is a `GlideElement` wrapper object rather than a pure string; `getUniqueValue()` always returns a clean 32-char string `sys_id`.
+- **Why Event + Script Action instead of an Async Business Rule?**  
+  Both run asynchronously, **but** an Event (`gs.eventQueue`) is reusable from anywhere (e.g., a "Re-Enrich Vendor" UI Action button or a Scheduled Job) and lets multiple independent listeners (like Notifications + Enrichment) subscribe to the same event without modifying the Business Rule.
