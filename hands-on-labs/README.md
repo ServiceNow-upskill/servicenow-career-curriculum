@@ -9,3 +9,4 @@ Practical Personal Developer Instance (PDI) lab exercises, step-by-step build wa
 - [Lab 02: Scripted REST API (`v1/vendors`) — `GET`, `POST`, `PATCH`, Pagination & Error Handling](./third-party-intelligence-hub/02-scripted-rest-api-vendors.md)
 - [Lab 03: Securing & Testing `v1/vendors` in Postman (Non-Human User, Scoped Roles, Basic Auth & OAuth 2.0)](./third-party-intelligence-hub/03-postman-basic-auth-and-oauth2.md)
 - [Lab 04: Outbound REST to Companies House — Credentials, Timeouts, Non-Blocking Retry Queue & Integration Logging](./third-party-intelligence-hub/04-outbound-rest-companies-house-retry-and-logging.md)
+- [Lab 05: Moving Outbound Enrichment Off the User Transaction (Event + Script Action)](./third-party-intelligence-hub/05-async-event-script-action-enrichment.md)
