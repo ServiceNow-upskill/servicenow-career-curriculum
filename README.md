@@ -64,6 +64,13 @@ Step-by-step PDI lab exercises and verification checklists:
 
 ---
 
+## [Interview Questions](./interview-questions/README.md)
+
+Simple, high-signal answers backed by your hands-on PDI labs:
+- [01 — Integrations, Security & Architecture (8 Core Questions)](./interview-questions/01-integrations-and-architecture.md)
+
+---
+
 ## How This Repository Grows (Agent Workflow)
 
 Whenever you open this folder as your workspace and ask to clarify a ServiceNow concept or tool:
