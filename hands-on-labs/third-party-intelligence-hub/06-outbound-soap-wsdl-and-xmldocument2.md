@@ -11,35 +11,36 @@
 Simulate integrating with a legacy supplier system (like SAP, Oracle ERP, or a bank) over **SOAP/XML**:
 1. Verify a free public **WSDL** in **Postman** first.
 2. Import the WSDL into ServiceNow (**Outbound SOAP Message**) to auto-generate SOAP envelopes and functions.
-3. Call `NumberToWords` from **Scripts - Background** using `sn_ws.SOAPMessageV2` and parse the namespaced XML response cleanly with `XMLDocument2`.
+3. Call `Add` from **Scripts - Background** using `sn_ws.SOAPMessageV2` and parse the namespaced XML response cleanly with `XMLDocument2`.
 
 ---
 
 ## Step 1: Verify the Public WSDL in Postman First
-Public test services occasionally go offline, so always confirm the WSDL responds before configuring ServiceNow.
+Public test services come and go (for instance, `dataaccess.com` and `oorsprong.org` frequently drop connections or 404). **`http://www.dneonline.com/calculator.asmx?WSDL`** is a reliable, live public SOAP endpoint:
 
 1. **Fetch the WSDL:** In Postman, send:
    ```text
-   GET https://www.dataaccess.com/webservicesserver/NumberConversion.wso?WSDL
+   GET http://www.dneonline.com/calculator.asmx?WSDL
    ```
-   - Expect `200 OK` with an XML `<definitions>` document.
-2. **Test the `NumberToWords` SOAP call directly:**
-   - **Method & URL:** `POST https://www.dataaccess.com/webservicesserver/NumberConversion.wso`
-   - **Headers:** `Content-Type: text/xml; charset=utf-8`
+   - Expect `200 OK` with a `<wsdl:definitions>` XML document (`Add`, `Subtract`, `Multiply`, `Divide`).
+2. **Test the `Add` SOAP call directly:**
+   - **Method & URL:** `POST http://www.dneonline.com/calculator.asmx`
+   - **Headers:**
+     - `Content-Type: text/xml; charset=utf-8`
+     - `SOAPAction: "http://tempuri.org/Add"`
    - **Body → `raw` (XML):**
      ```xml
      <?xml version="1.0" encoding="utf-8"?>
      <soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
        <soap:Body>
-         <NumberToWords xmlns="http://www.dataaccess.com/webservicesserver/">
-           <ubiNum>500</ubiNum>
-         </NumberToWords>
+         <Add xmlns="http://tempuri.org/">
+           <intA>12</intA>
+           <intB>30</intB>
+         </Add>
        </soap:Body>
      </soap:Envelope>
      ```
-   - Expect `200 OK` with `<m:NumberToWordsResult>five hundred </m:NumberToWordsResult>`.
-
-*(Backup public WSDL if DataAccess is ever down: `http://webservices.oorsprong.org/websamples.countryinfo/CountryInfoService.wso?WSDL` — operation `CountryName` with `${sCountryISOCode}` = `GB`.)*
+   - Expect `200 OK` with `<AddResult>42</AddResult>`.
 
 ---
 
@@ -48,12 +49,12 @@ Set your **Application Picker** to **`Third-Party Intelligence Hub`**.
 
 1. Navigate to **System Web Services > Outbound > SOAP Message > New** (`sys_soap_message`).
 2. Fill in:
-   - **Name:** `Number Conversion SOAP`
-   - **WSDL:** `https://www.dataaccess.com/webservicesserver/NumberConversion.wso?WSDL`
+   - **Name:** `Calculator SOAP`
+   - **WSDL:** `http://www.dneonline.com/calculator.asmx?WSDL`
 3. Click **Submit** (or **Save**).
-4. Reopen **`Number Conversion SOAP`** and under **Related Links** click **Generate sample SOAP messages**.
-5. Scroll to the **SOAP Message Functions** related list (`sys_soap_message_function`) and confirm **`NumberToWords`** was generated containing `${ubiNum}` inside the XML envelope.
-   - *(Note: If the WSDL defines both SOAP 1.1 and SOAP 1.2 bindings, check the exact **Name** of the `NumberToWords` function you want to call, e.g., `NumberToWords` vs. `NumberToWordsSoap12`.)*
+4. Reopen **`Calculator SOAP`** and under **Related Links** click **Generate sample SOAP messages**.
+5. Scroll to the **SOAP Message Functions** related list (`sys_soap_message_function`) and confirm **`Add`** was generated containing `${intA}` and `${intB}` inside the XML envelope.
+   - *(Note: If ServiceNow generates both SOAP 1.1 `Add` and SOAP 1.2 `Add` functions, check the exact **Name** of the `Add` function in the related list.)*
 
 ---
 
@@ -64,13 +65,14 @@ Navigate to **System Definition > Scripts - Background** (set **Scope** = **`Thi
 (function testOutboundSoap() {
   try {
     var soap = new sn_ws.SOAPMessageV2(
-      'x_2275649_third_0.Number Conversion SOAP',
-      'NumberToWords'
+      'x_2275649_third_0.Calculator SOAP',
+      'Add'
     );
     soap.setHttpTimeout(10000);
 
     // Always use setStringParameter() (NOT NoEscape) so &, <, > are XML-escaped safely
-    soap.setStringParameter('ubiNum', '15000');
+    soap.setStringParameter('intA', '12');
+    soap.setStringParameter('intB', '30');
 
     var res = soap.execute();
     var status = res.getStatusCode();
@@ -90,9 +92,9 @@ Navigate to **System Definition > Scripts - Background** (set **Scope** = **`Thi
       return;
     }
 
-    // Use local-name() XPath so namespace prefixes (m:, ns1:, etc.) never break extraction
-    var words = xmlDoc.getNodeText('//*[local-name()="NumberToWordsResult"]');
-    gs.info('Parsed Result -> 15000 in words = "' + (words || '').trim() + '"');
+    // Use local-name() XPath so namespace prefixes never break extraction
+    var sum = xmlDoc.getNodeText('//*[local-name()="AddResult"]');
+    gs.info('Parsed Result -> 12 + 30 = ' + (sum || '').trim());
   } catch (ex) {
     gs.error('[SOAP Exception]: ' + ex.message);
   }
@@ -101,7 +103,7 @@ Navigate to **System Definition > Scripts - Background** (set **Scope** = **`Thi
 
 ### Expected Output
 - `HTTP Status: 200`
-- `Parsed Result -> 15000 in words = "fifteen thousand"`
+- `Parsed Result -> 12 + 30 = 42`
 - *(First-run note: Just like `RESTMessageV2` in Lab 04, ServiceNow may log one-time Cross-Scope Privilege auto-approvals for `SOAPMessageV2` and `XMLDocument2` on the very first run.)*
 
 ---
@@ -111,5 +113,5 @@ Navigate to **System Definition > Scripts - Background** (set **Scope** = **`Thi
   If a supplier's company name is `"AT&T & Sons"`, `NoEscape` injects a raw `&` into XML, corrupting the entire SOAP envelope and creating XML Injection risk. `setStringParameter()` escapes `&` → `&amp;` automatically.
 - **Why `XMLDocument2` instead of legacy `XMLDocument`?**  
   `XMLDocument` is legacy/global-only; `XMLDocument2` is the modern, scoped-safe XML parser in ServiceNow.
-- **Why `//*[local-name()="NumberToWordsResult"]`?**  
-  SOAP servers wrap tags in XML namespaces (`m:NumberToWordsResult` or `xmlns="http://..."`). Using `local-name()` ignores prefix differences so your parser never breaks if the vendor's XML prefix changes.
+- **Why `//*[local-name()="AddResult"]`?**  
+  SOAP servers wrap tags in XML namespaces (`xmlns="http://tempuri.org/"`). Using `local-name()` ignores prefix differences so your parser never breaks if the vendor's XML prefix changes.
