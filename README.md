@@ -62,6 +62,7 @@ Step-by-step PDI lab exercises and verification checklists:
 - [Third-Party Intelligence Hub — Lab 04: Outbound REST to Companies House — Credentials, Timeouts, Non-Blocking Retry Queue & Integration Logging](./hands-on-labs/third-party-intelligence-hub/04-outbound-rest-companies-house-retry-and-logging.md)
 - [Third-Party Intelligence Hub — Lab 05: Moving Outbound Enrichment Off the User Transaction (Event + Script Action)](./hands-on-labs/third-party-intelligence-hub/05-async-event-script-action-enrichment.md)
 - [Third-Party Intelligence Hub — Lab 06: Outbound SOAP to a Public Test WSDL (`SOAPMessageV2` + `XMLDocument2`)](./hands-on-labs/third-party-intelligence-hub/06-outbound-soap-wsdl-and-xmldocument2.md)
+- [Third-Party Intelligence Hub — Lab 07: Custom IntegrationHub Spoke (`Get Company` & `Get Officers`), Connection Alias, Retry Policy & Flow](./hands-on-labs/third-party-intelligence-hub/07-custom-integrationhub-spoke-and-flow.md)
 
 ---
 

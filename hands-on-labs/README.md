@@ -11,3 +11,4 @@ Practical Personal Developer Instance (PDI) lab exercises, step-by-step build wa
 - [Lab 04: Outbound REST to Companies House — Credentials, Timeouts, Non-Blocking Retry Queue & Integration Logging](./third-party-intelligence-hub/04-outbound-rest-companies-house-retry-and-logging.md)
 - [Lab 05: Moving Outbound Enrichment Off the User Transaction (Event + Script Action)](./third-party-intelligence-hub/05-async-event-script-action-enrichment.md)
 - [Lab 06: Outbound SOAP to a Public Test WSDL (`SOAPMessageV2` + `XMLDocument2`)](./third-party-intelligence-hub/06-outbound-soap-wsdl-and-xmldocument2.md)
+- [Lab 07: Custom IntegrationHub Spoke (`Get Company` & `Get Officers`), Connection Alias, Retry Policy & Flow](./third-party-intelligence-hub/07-custom-integrationhub-spoke-and-flow.md)
