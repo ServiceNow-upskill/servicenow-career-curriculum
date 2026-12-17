@@ -61,7 +61,16 @@ Open **Workflow Studio** (or **Process Automation > Flow Designer**) → **New >
 
 1. **Inputs:**
    - `company_number` (`String`, Mandatory = `true`)
-2. **Step 1 — REST Step:**
+2. **Step 1 — Script Step (`Start Timer`):**
+   - Click **`+`** → **Utilities > Script** to capture `start_ms` before the HTTP call (Flow Designer REST Steps don't output `duration_ms` as a pill).
+   - **Output Variable:** `start_ms` (`String`)
+   - **Script:**
+     ```javascript
+     (function execute(inputs, outputs) {
+       outputs.start_ms = String(new Date().getTime());
+     })(inputs, outputs);
+     ```
+3. **Step 2 — REST Step:**
    - **Connection:** `Use Connection Alias` → select **`Companies_House_API`**
    - **Build Request:** `Manually`
    - **Resource Path:** Type `/company/` then drag the **`Inputs → company_number`** pill directly after the slash (no `+` sign): `/company/[company_number]`
@@ -70,17 +79,21 @@ Open **Workflow Studio** (or **Process Automation > Flow Designer**) → **New >
    - **Timeout:** `10000` ms
    - **Retry Policy:** Select **`Companies House Backoff`**
    - **Error Handling (Important!):** Under **Error Evaluation**, check **"Don't treat as error"** for `404` (or evaluate `status_code` cleanly) so a `404` company number doesn't crash the Flow before we set `ch_status = "not found"`.
-3. **Step 2 — Script Step** *(Use a Script Step instead of a JSON Parser Step)*:
-   - *Why Script Step instead of JSON Parser?* A JSON Parser Step expects a fixed `200` JSON schema and will fail if `404` returns a different payload without `company_status`. A Script Step handles `200`, `404`, and empty/malformed responses cleanly.
-   - Click **`+`** below Step 1 → **Utilities > Script**.
+4. **Step 3 — Script Step** *(Use a Script Step instead of a JSON Parser Step)*:
+   - *Why Script Step instead of JSON Parser?* A JSON Parser Step expects a fixed `200` JSON schema and will fail if `404` returns a different payload without `company_status`. A Script Step handles `200`, `404`, and empty/malformed responses cleanly while computing `duration_ms` and `endpoint`.
+   - Click **`+`** below the REST Step → **Utilities > Script**.
    - **Input Variables** (top of Script Step):
-     - `status_code` (`Integer`) ← pill `1 - REST Step → Status Code`
-     - `response_body` (`String`) ← pill `1 - REST Step → Response Body`
+     - `start_ms` (`String`) ← pill `1 - Start Timer → start_ms`
+     - `company_number` (`String`) ← pill `Inputs → company_number`
+     - `status_code` (`Integer`) ← pill `2 - REST Step → Status Code`
+     - `response_body` (`String`) ← pill `2 - REST Step → Response Body`
    - **Script:**
      ```javascript
      (function execute(inputs, outputs) {
        outputs.company_status = '';
        outputs.company_name = '';
+       outputs.duration_ms = new Date().getTime() - Number(inputs.start_ms || 0);
+       outputs.endpoint = 'https://api.company-information.service.gov.uk/company/' + (inputs.company_number || '').trim();
 
        var code = parseInt(inputs.status_code, 10);
        if (code === 404) {
@@ -104,12 +117,16 @@ Open **Workflow Studio** (or **Process Automation > Flow Designer**) → **New >
    - **Output Variables** (bottom of Script Step):
      - `company_status` (`String`)
      - `company_name` (`String`)
-4. **Action Outputs** (left sidebar → **Outputs**):
-   - `status_code` (`Integer`) ← `1 - REST Step → Status Code`
-   - `company_status` (`String`) ← `2 - Script Step → company_status`
-   - `company_name` (`String`) ← `2 - Script Step → company_name`
-   - `raw_response` (`String`) ← `1 - REST Step → Response Body`
-5. Click **Test** with `00445790` (Tesco) and `99999999` (fake), then **Publish**.
+     - `duration_ms` (`Integer`)
+     - `endpoint` (`String`)
+5. **Action Outputs** (left sidebar → **Outputs**):
+   - `status_code` (`Integer`) ← `2 - REST Step → Status Code`
+   - `company_status` (`String`) ← `3 - Script Step → company_status`
+   - `company_name` (`String`) ← `3 - Script Step → company_name`
+   - `duration_ms` (`Integer`) ← `3 - Script Step → duration_ms`
+   - `endpoint` (`String`) ← `3 - Script Step → endpoint`
+   - `raw_response` (`String`) ← `2 - REST Step → Response Body`
+6. Click **Test** with `00445790` (Tesco) and `99999999` (fake), then **Publish**.
 
 ---
 
@@ -163,20 +180,22 @@ Create a second **New > Action** in **`Third-Party Intelligence Hub`**:
    - **Condition:** `Company Number` `is not empty`
 3. **Actions:**
    1. **`Get Company`** (`company_number` = `Trigger → Vendor Record → Company Number`).
-   2. **`Create Record`** in `x_2275649_third_0_integration_log` (log the `Get Company` call: `direction = outbound`, `method = GET`, `status_code`, `vendor`, truncated `response`).
+   2. **`Create Record`** in `x_2275649_third_0_integration_log` (log the `Get Company` call: `direction = outbound`, `method = GET`, `endpoint = Get Company → endpoint`, `duration_ms = Get Company → duration_ms`, `attempt = 1`, `status_code`, `vendor`, truncated `response`).
    3. **`If`** `Get Company → status_code` **is** `200`:
       - Call **`Get Officers`** (`company_number` = `Trigger → Vendor Record → Company Number`).
-      - **`Create Record`** in `x_2275649_third_0_integration_log` for `Get Officers`.
+      - **`Create Record`** in `x_2275649_third_0_integration_log` for `Get Officers` (including `endpoint`, `duration_ms`, and `attempt = 1`).
       - **`Update Record`** (`Trigger → Vendor Record`): set `ch_status = Get Company → company_status` and `last_enriched = Now`.
    4. **`Else If`** `Get Company → status_code` **is** `404`:
       - **`Update Record`** (`Trigger → Vendor Record`): set `ch_status = not found` and `last_enriched = Now`.
 4. **Enable Flow Error Handler** (bottom-left toggle in Flow Designer):
-   - Add a **Create Record** step in `Integration Log` capturing `Flow Error Status → Message` so unexpected failures are always audited.
+   - Add a **Create Record** step in `Integration Log` capturing `Flow Error Status → Message` (and optionally queueing a `Retry Queue` row for long-term replay) so unexpected failures are always audited.
 5. **Save & Activate**, then insert a new Vendor (e.g., `PROC-00520`, `company_number = 00445790`) and inspect **Executions** in Flow Designer!
 
 ---
 
-## Simple Explanation: Why Move From Lab 04's Script to This Spoke?
+## Simple Explanation: Why Move From Lab 04/05's Script to This Spoke (And Trade-Offs)?
+- **Does this Flow replace Lab 05's deactivated Business Rule?** **Yes.** Both asynchronously enrich new Vendors on save; leaving both active would double-call Companies House. *(Set the Flow trigger to **Created or Updated** with `Company Number is not empty` + `Company Number changes` for full parity with Lab 05.)*
 - **Reusability:** Now *any* Flow, Subflow, or Brazil **AI Agent** can drag-and-drop `Get Company` and `Get Officers` without copying `RESTMessageV2` boilerplate.
 - **Zero-Edit Environment Promotion:** Because both Actions reference `Companies_House_API` (`sys_alias`), Dev uses Sandbox credentials and Prod uses Live credentials without touching the Flow.
 - **Declarative Resilience & Observability:** Flow Designer **Executions** visually show every step's inputs, outputs, HTTP status, and Retry Policy attempts in one place.
+- **Trade-Offs to Know for Interviews:** Spoke REST Steps consume **IntegrationHub transactions** (so for 500k nightly bulk calls, Lab 04/05's `RESTMessageV2` + `Event` avoids IH quota burn), and custom **`Retry Queue`** tables are still useful when an API outage lasts hours beyond short Retry Policy windows.
