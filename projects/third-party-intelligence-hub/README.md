@@ -86,7 +86,7 @@
 ### Phase 2: Companies House Spoke & Async Flow *(Completed in Labs 04–07)*
 - [x] **Custom IntegrationHub Spoke** with `Companies_House_API` Connection & Credential Alias and `Companies House Backoff` Retry Policy ([Lab 07](../../hands-on-labs/third-party-intelligence-hub/07-custom-integrationhub-spoke-and-flow.md)).
 - [x] **`Get Company`** and **`Get Officers`** Actions + Flow (`TPIH Enrich Vendor via Spoke`) logging `endpoint`, `duration_ms`, `attempt`, and `vendor`.
-- [ ] **Feature 2.1 — Add `Get Filings` Action:** Query `/company/{company_number}/filing-history?items_per_page=5`, save `filings_summary` on Vendor, and auto-create a **`Risk Signal`** if `accounts.overdue == true` or `ch_status != 'active'`.
+- [ ] **Feature 2.1 — Add `Get Filings` Action & Schema Updates:** ([Implementation Guide](./docs/01-schema-updates-and-get-filings.md)) Query `/company/{company_number}/filing-history?items_per_page=5`, save `officers_summary` & `filings_summary` on Vendor, create the `Risk Signal` table, and auto-create a **`Risk Signal`** if `ch_status != 'active'`.
 
 ### Phase 3: Risk Signal Engine & NIST NVD CVE 2.0 *(Next Up!)*
 - [ ] **Feature 3.1 — Create `Risk Signal` Table & Vendor `declared_products` field** (plus ACLs for `api_user` / risk analyst).
