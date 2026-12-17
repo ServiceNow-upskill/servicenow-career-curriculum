@@ -193,9 +193,47 @@ Create a second **New > Action** in **`Third-Party Intelligence Hub`**:
 
 ---
 
-## Simple Explanation: Why Move From Lab 04/05's Script to This Spoke (And Trade-Offs)?
-- **Does this Flow replace Lab 05's deactivated Business Rule?** **Yes.** Both asynchronously enrich new Vendors on save; leaving both active would double-call Companies House. *(Set the Flow trigger to **Created or Updated** with `Company Number is not empty` + `Company Number changes` for full parity with Lab 05.)*
-- **Reusability:** Now *any* Flow, Subflow, or Brazil **AI Agent** can drag-and-drop `Get Company` and `Get Officers` without copying `RESTMessageV2` boilerplate.
-- **Zero-Edit Environment Promotion:** Because both Actions reference `Companies_House_API` (`sys_alias`), Dev uses Sandbox credentials and Prod uses Live credentials without touching the Flow.
-- **Declarative Resilience & Observability:** Flow Designer **Executions** visually show every step's inputs, outputs, HTTP status, and Retry Policy attempts in one place.
-- **Trade-Offs to Know for Interviews:** Spoke REST Steps consume **IntegrationHub transactions** (so for 500k nightly bulk calls, Lab 04/05's `RESTMessageV2` + `Event` avoids IH quota burn), and custom **`Retry Queue`** tables are still useful when an API outage lasts hours beyond short Retry Policy windows.
+## Step 6: Auto-Calculate `Attempt` (`1, 2, 3...`) on Integration Log
+IntegrationHub's built-in Retry Policy retries silently *inside* the REST Step and does **not** output a retry-count pill to Flow Designer. To auto-populate `attempt` (`1` on first call, `2, 3...` on re-runs/retries) without changing your Flow:
+
+1. Navigate to **System Definition > Business Rules > New** (Scope: **`Third-Party Intelligence Hub`**):
+   - **Name:** `TPIH Auto-Calculate Integration Attempt`
+   - **Table:** `x_2275649_third_0_integration_log`
+   - **When:** `before` | **Insert:** `true` | **Advanced:** `true`
+   - **Condition:** `Attempt` `is empty` *(leaves explicit `attempt` values from Lab 04's `CompaniesHouseClient` untouched!)*
+2. **Script:**
+   ```javascript
+   (function executeRule(current, previous /*null when async*/) {
+     var vendorId = current.getValue('vendor');
+     var endpoint = current.getValue('endpoint');
+
+     if (!vendorId) {
+       current.setValue('attempt', 1);
+       return;
+     }
+
+     var agg = new GlideAggregate('x_2275649_third_0_integration_log');
+     agg.addQuery('vendor', vendorId);
+     if (endpoint) {
+       agg.addQuery('endpoint', endpoint);
+     }
+     agg.addAggregate('COUNT');
+     agg.query();
+
+     var priorCalls = agg.next() ? parseInt(agg.getAggregate('COUNT'), 10) : 0;
+     current.setValue('attempt', priorCalls + 1);
+   })(current, previous);
+   ```
+
+---
+
+## Simple Deep Dive: Technicalities, Decisions, Actions & Alternatives
+
+| Decision / Action | Why We Did It This Way | Alternatives (When to Use Them) |
+| --- | --- | --- |
+| **Replaced Lab 05's Business Rule with this Flow** | Leaving both active would double-call Companies House on every new Vendor. Flow Designer gives visual **Executions** + reusable Actions. | Keep **Event + `RESTMessageV2`** (Lab 04/05) if you process **500k+ bulk records nightly** and want to avoid **IntegrationHub transaction licensing** burn. |
+| **`Start Timer` Script Step (`start_ms`)** | Flow Designer's REST Step does not expose `duration_ms` as an output pill; measuring `new Date().getTime()` before & after gives exact millisecond timing in `Integration Log`. | Inspect ServiceNow's built-in **Outbound HTTP Requests (`sys_outbound_http_log`)** for ad-hoc debugging (doesn't link directly to your Vendor row). |
+| **Script Step instead of JSON Parser Step for `Get Company`** | A JSON Parser Step expects a fixed `200` schema and fails when `404` returns a different body without `company_status`. | Use **JSON Parser Step** when an endpoint returns a single guaranteed schema (or configure strict response schemas per status). |
+| **Mapped `vendor = Trigger → Vendor Record` (not `company_name`)** | **`Vendor`** is a **Reference field**, which requires a 32-char `sys_id` or Record pill—passing text like `"TESCO PLC"` fails to resolve and leaves the field blank. | Pass `Trigger → Vendor Record → Sys ID` (both resolve identically). |
+| **`GlideAggregate('COUNT')` in `Before Insert` BR for `attempt`** | Runs `SELECT COUNT(*)` directly in MariaDB in milliseconds without loading rows into memory (`GlideRecord.getRowCount()` is an anti-pattern on growing log tables!). | Pass an explicit `attempt` (`Integer`) input into a reusable **Subflow** when orchestrating retries manually from `Retry Queue`. |
+| **Connection & Credential Alias (`Companies_House_API`)** | Decouples Dev/Test/Prod URLs & API keys from Flow logic so you never edit a Flow in Production. | Private `password2` System Property (Lab 04) if you aren't using IntegrationHub Spokes. |
