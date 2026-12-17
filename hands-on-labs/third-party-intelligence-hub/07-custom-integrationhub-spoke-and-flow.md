@@ -180,7 +180,7 @@ Create a second **New > Action** in **`Third-Party Intelligence Hub`**:
    - **Condition:** `Company Number` `is not empty`
 3. **Actions:**
    1. **`Get Company`** (`company_number` = `Trigger → Vendor Record → Company Number`).
-   2. **`Create Record`** in `x_2275649_third_0_integration_log` (log the `Get Company` call: `direction = outbound`, `method = GET`, `endpoint = Get Company → endpoint`, `duration_ms = Get Company → duration_ms`, `attempt = 1`, `status_code`, `vendor`, truncated `response`).
+   2. **`Create Record`** in `x_2275649_third_0_integration_log` (log the `Get Company` call: `direction = outbound`, `method = GET`, `endpoint = Get Company → endpoint`, `duration_ms = Get Company → duration_ms`, `attempt = 1`, `status_code`, **`vendor = Trigger → Vendor Record`** *(Reference field requires a `sys_id`/Record pill—do NOT map `company_name` string or it stays blank!)*, truncated `response`).
    3. **`If`** `Get Company → status_code` **is** `200`:
       - Call **`Get Officers`** (`company_number` = `Trigger → Vendor Record → Company Number`).
       - **`Create Record`** in `x_2275649_third_0_integration_log` for `Get Officers` (including `endpoint`, `duration_ms`, and `attempt = 1`).
