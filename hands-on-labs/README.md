@@ -12,3 +12,4 @@ Practical Personal Developer Instance (PDI) lab exercises, step-by-step build wa
 - [Lab 05: Moving Outbound Enrichment Off the User Transaction (Event + Script Action)](./third-party-intelligence-hub/05-async-event-script-action-enrichment.md)
 - [Lab 06: Outbound SOAP to a Public Test WSDL (`SOAPMessageV2` + `XMLDocument2`)](./third-party-intelligence-hub/06-outbound-soap-wsdl-and-xmldocument2.md)
 - [Lab 07: Custom IntegrationHub Spoke (`Get Company` & `Get Officers`), Connection Alias, Retry Policy & Flow](./third-party-intelligence-hub/07-custom-integrationhub-spoke-and-flow.md)
+- [Lab 08: Running a Linux Docker MID Server, Validating It & Routing REST via ECC Queue](./third-party-intelligence-hub/08-docker-mid-server-and-ecc-queue.md)
