@@ -64,19 +64,51 @@ Open **Workflow Studio** (or **Process Automation > Flow Designer**) → **New >
 2. **Step 1 — REST Step:**
    - **Connection:** `Use Connection Alias` → select **`Companies_House_API`**
    - **Build Request:** `Manually`
-   - **Resource Path:** `/company/` + pill `Inputs → company_number`
+   - **Resource Path:** Type `/company/` then drag the **`Inputs → company_number`** pill directly after the slash (no `+` sign): `/company/[company_number]`
    - **HTTP Method:** `GET`
    - **Headers:** `Accept` = `application/json` *(plus `Authorization` = Credential Value if using the API Key fallback)*
    - **Timeout:** `10000` ms
    - **Retry Policy:** Select **`Companies House Backoff`**
    - **Error Handling (Important!):** Under **Error Evaluation**, check **"Don't treat as error"** for `404` (or evaluate `status_code` cleanly) so a `404` company number doesn't crash the Flow before we set `ch_status = "not found"`.
-3. **Step 2 — JSON Parser Step** *(or Script Step)*:
-   - Parse `Step 1 → Response Body` to extract `company_status` and `company_name` (handle `404` gracefully when body has no `company_status`).
-4. **Outputs:**
-   - `status_code` (`Integer`) ← `Step 1 → Status Code`
-   - `company_status` (`String`) ← `Step 2 → company_status` (or `"not found"` if `404`)
-   - `company_name` (`String`) ← `Step 2 → company_name`
-   - `raw_response` (`String`) ← `Step 1 → Response Body`
+3. **Step 2 — Script Step** *(Use a Script Step instead of a JSON Parser Step)*:
+   - *Why Script Step instead of JSON Parser?* A JSON Parser Step expects a fixed `200` JSON schema and will fail if `404` returns a different payload without `company_status`. A Script Step handles `200`, `404`, and empty/malformed responses cleanly.
+   - Click **`+`** below Step 1 → **Utilities > Script**.
+   - **Input Variables** (top of Script Step):
+     - `status_code` (`Integer`) ← pill `1 - REST Step → Status Code`
+     - `response_body` (`String`) ← pill `1 - REST Step → Response Body`
+   - **Script:**
+     ```javascript
+     (function execute(inputs, outputs) {
+       outputs.company_status = '';
+       outputs.company_name = '';
+
+       var code = parseInt(inputs.status_code, 10);
+       if (code === 404) {
+         outputs.company_status = 'not found';
+         return;
+       }
+
+       if (code !== 200 || !inputs.response_body) {
+         return;
+       }
+
+       try {
+         var parsed = JSON.parse(inputs.response_body);
+         outputs.company_status = parsed.company_status || 'unknown';
+         outputs.company_name = parsed.company_name || '';
+       } catch (ex) {
+         outputs.company_status = 'parse_error';
+       }
+     })(inputs, outputs);
+     ```
+   - **Output Variables** (bottom of Script Step):
+     - `company_status` (`String`)
+     - `company_name` (`String`)
+4. **Action Outputs** (left sidebar → **Outputs**):
+   - `status_code` (`Integer`) ← `1 - REST Step → Status Code`
+   - `company_status` (`String`) ← `2 - Script Step → company_status`
+   - `company_name` (`String`) ← `2 - Script Step → company_name`
+   - `raw_response` (`String`) ← `1 - REST Step → Response Body`
 5. Click **Test** with `00445790` (Tesco) and `99999999` (fake), then **Publish**.
 
 ---
@@ -89,7 +121,7 @@ Create a second **New > Action** in **`Third-Party Intelligence Hub`**:
    - `company_number` (`String`, Mandatory = `true`)
 2. **Step 1 — REST Step:**
    - **Connection Alias:** `Companies_House_API`
-   - **Resource Path:** `/company/` + pill `Inputs → company_number` + `/officers`
+   - **Resource Path:** Type `/company/`, insert **`Inputs → company_number`** pill, then type `/officers`: `/company/[company_number]/officers`
    - **HTTP Method:** `GET` | **Header:** `Accept = application/json` | **Retry Policy:** `Companies House Backoff`
 3. **Step 2 — Script Step** *(extract active directors cleanly)*:
    - Input variable `response_body` ← `Step 1 → Response Body`, `status_code` ← `Step 1 → Status Code`
